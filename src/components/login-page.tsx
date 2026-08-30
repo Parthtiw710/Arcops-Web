@@ -21,17 +21,12 @@ export function LoginPage() {
   const [success, setSuccess] = useState<string | null>(null);
 
   React.useEffect(() => {
-    // Auto-logout if a logged-in user navigates to /login
+    // If user is already logged in, redirect them to /dashboard
     const hasToken = localStorage.getItem("arcauth_token") || localStorage.getItem("authx_token");
     if (hasToken) {
-      localStorage.removeItem("arcauth_token");
-      localStorage.removeItem("authx_token");
-      localStorage.removeItem("arcauth_user");
-      localStorage.removeItem("authx_user");
-      window.dispatchEvent(new Event("arcauth_logout"));
-      window.dispatchEvent(new Event("authx_logout"));
+      navigate("/dashboard", { replace: true });
     }
-  }, []);
+  }, [navigate]);
 
   // Handle Send OTP
   const handleSendOTP = async (e?: React.FormEvent) => {

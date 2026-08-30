@@ -140,12 +140,14 @@ export class ArcAuthClient {
 
       const data = await res.json();
       if (!res.ok) {
-        this.logout();
+        if (res.status === 401) {
+          this.logout();
+        }
         throw new Error(data.message || data.error || "Unauthorized");
       }
       return data.user || data;
     } catch (err) {
-      this.logout();
+      // Only logout on explicit server 401 response; keep session intact on network errors
       throw err;
     }
   }

@@ -17,15 +17,37 @@ import {
   ChevronRight,
   Boxes,
 } from "lucide-react";
+import { ActionModal } from "@/components/action-modal";
 
 export function LandingPage() {
   const navigate = useNavigate();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [activeTab, setActiveTab] = useState<"dbmux" | "buckstream" | "arcauth" | "frontedge">("dbmux");
+  const [isActionModalOpen, setIsActionModalOpen] = useState(false);
+
+  const handleOpenModal = () => {
+    sessionStorage.setItem("arcops_onboarding_active", "true");
+    setIsActionModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    sessionStorage.removeItem("arcops_onboarding_active");
+    setIsActionModalOpen(false);
+  };
 
   useEffect(() => {
     const token = localStorage.getItem("arcauth_token") || localStorage.getItem("authx_token");
     setIsLoggedIn(!!token);
+
+    // Auto-open modal if user is in the middle of onboarding in this tab session
+    if (sessionStorage.getItem("arcops_onboarding_active") === "true") {
+      setIsActionModalOpen(true);
+    }
+
+    // Listen for custom global event to open Action Modal
+    const handleOpenActionModal = () => handleOpenModal();
+    window.addEventListener("open_action_modal", handleOpenActionModal);
+    return () => window.removeEventListener("open_action_modal", handleOpenActionModal);
   }, []);
 
   return (
@@ -48,13 +70,14 @@ export function LandingPage() {
 
         {/* CTA Buttons */}
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            to={isLoggedIn ? "/dashboard" : "/login"}
-            className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:opacity-95 text-white font-semibold text-sm shadow-[0_0_30px_rgba(168,85,247,0.4)] transition-all flex items-center gap-2.5"
+          <button
+            type="button"
+            onClick={handleOpenModal}
+            className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:opacity-95 text-white font-semibold text-sm shadow-[0_0_30px_rgba(168,85,247,0.4)] transition-all flex items-center gap-2.5 cursor-pointer"
           >
             {isLoggedIn ? "Open Workspace Dashboard" : "Start Building for Free"}
             <ArrowRight className="size-4" />
-          </Link>
+          </button>
           <a
             href="#products"
             className="px-6 py-3.5 rounded-xl border border-neutral-800 bg-[#121215] hover:bg-neutral-800/80 text-neutral-300 font-medium text-sm transition-all flex items-center gap-2"
@@ -159,19 +182,25 @@ export function LandingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* 1. DBMux Card */}
-            <div id="dbmux" className="rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-purple-500/40 transition-all shadow-xl">
-              <div className="absolute top-0 right-0 p-8 text-purple-500/10 group-hover:text-purple-500/20 transition-all">
+            <a
+              href="/dbmux"
+              id="dbmux"
+              className="block rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-purple-500/50 hover:shadow-[0_0_30px_rgba(168,85,247,0.15)] hover:scale-[1.01] transition-all duration-300 shadow-xl cursor-pointer"
+            >
+              <div className="absolute top-0 right-0 p-8 text-purple-500/10 group-hover:text-purple-500/25 group-hover:scale-110 transition-all">
                 <Database className="size-24" />
               </div>
               <div className="inline-flex p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 mb-6">
                 <Boxes className="size-6" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-2">DBMux</h3>
+              <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-purple-300 transition-colors">
+                DBMux
+              </h3>
               <p className="text-xs font-mono text-purple-300 mb-4 uppercase tracking-wider">Multi-Tenant Database Multiplexer</p>
               <p className="text-sm text-neutral-400 leading-relaxed mb-6">
                 Auto-provisions isolated PostgreSQL, Redis, MySQL, MongoDB, and Vector DB instances per tenant in ~15ms with full connection pool routing.
               </p>
-              <ul className="space-y-2.5 text-xs text-neutral-300 mb-6">
+              <ul className="space-y-2.5 text-xs text-neutral-300">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 text-purple-400 shrink-0" />
                   Database-per-Tenant isolation (`db_user_&lt;tenant_id&gt;`)
@@ -185,22 +214,28 @@ export function LandingPage() {
                   ConnectRPC Web & gRPC transport protocol
                 </li>
               </ul>
-            </div>
+            </a>
 
             {/* 2. BuckStream Card */}
-            <div id="buckstream" className="rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-indigo-500/40 transition-all shadow-xl">
-              <div className="absolute top-0 right-0 p-8 text-indigo-500/10 group-hover:text-indigo-500/20 transition-all">
+            <a
+              href="/buckstream"
+              id="buckstream"
+              className="block rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-indigo-500/50 hover:shadow-[0_0_30px_rgba(99,102,241,0.15)] hover:scale-[1.01] transition-all duration-300 shadow-xl cursor-pointer"
+            >
+              <div className="absolute top-0 right-0 p-8 text-indigo-500/10 group-hover:text-indigo-500/25 group-hover:scale-110 transition-all">
                 <HardDrive className="size-24" />
               </div>
               <div className="inline-flex p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-6">
                 <HardDrive className="size-6" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-2">BuckStream</h3>
+              <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-indigo-300 transition-colors">
+                BuckStream
+              </h3>
               <p className="text-xs font-mono text-indigo-300 mb-4 uppercase tracking-wider">S3 Storage & Media Broker</p>
               <p className="text-sm text-neutral-400 leading-relaxed mb-6">
                 High-performance S3 file storage and streaming broker with strict directory path isolation (`uploads/&lt;tenant_id&gt;/`).
               </p>
-              <ul className="space-y-2.5 text-xs text-neutral-300 mb-6">
+              <ul className="space-y-2.5 text-xs text-neutral-300">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 text-indigo-400 shrink-0" />
                   Tenant-scoped object storage & media streaming
@@ -214,22 +249,28 @@ export function LandingPage() {
                   Automatic AI sandbox file isolation
                 </li>
               </ul>
-            </div>
+            </a>
 
             {/* 3. ArcAuth Card */}
-            <div id="arcauth" className="rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/40 transition-all shadow-xl">
-              <div className="absolute top-0 right-0 p-8 text-emerald-500/10 group-hover:text-emerald-500/20 transition-all">
+            <a
+              href="/arcauth"
+              id="arcauth"
+              className="block rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/50 hover:shadow-[0_0_30px_rgba(16,185,129,0.15)] hover:scale-[1.01] transition-all duration-300 shadow-xl cursor-pointer"
+            >
+              <div className="absolute top-0 right-0 p-8 text-emerald-500/10 group-hover:text-emerald-500/25 group-hover:scale-110 transition-all">
                 <ShieldCheck className="size-24" />
               </div>
               <div className="inline-flex p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mb-6">
                 <ShieldCheck className="size-6" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-2">ArcAuth</h3>
+              <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-emerald-300 transition-colors">
+                ArcAuth
+              </h3>
               <p className="text-xs font-mono text-emerald-300 mb-4 uppercase tracking-wider">Passwordless Identity & Auth</p>
               <p className="text-sm text-neutral-400 leading-relaxed mb-6">
                 Unified passwordless authentication with verified Email OTP, Google OAuth, and GitHub OAuth issuing multi-tenant JWT claims.
               </p>
-              <ul className="space-y-2.5 text-xs text-neutral-300 mb-6">
+              <ul className="space-y-2.5 text-xs text-neutral-300">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
                   Passwordless 6-digit Email OTP verification
@@ -243,22 +284,28 @@ export function LandingPage() {
                   Unified `team_id` account lookup by verified email
                 </li>
               </ul>
-            </div>
+            </a>
 
             {/* 4. Frontedge Card */}
-            <div id="frontedge" className="rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-blue-500/40 transition-all shadow-xl">
-              <div className="absolute top-0 right-0 p-8 text-blue-500/10 group-hover:text-blue-500/20 transition-all">
+            <a
+              href="/frontedge"
+              id="frontedge"
+              className="block rounded-2xl border border-neutral-800/80 bg-gradient-to-br from-[#121215] to-[#18181c] p-8 backdrop-blur-xl relative overflow-hidden group hover:border-blue-500/50 hover:shadow-[0_0_30px_rgba(59,130,246,0.15)] hover:scale-[1.01] transition-all duration-300 shadow-xl cursor-pointer"
+            >
+              <div className="absolute top-0 right-0 p-8 text-blue-500/10 group-hover:text-blue-500/25 group-hover:scale-110 transition-all">
                 <Globe className="size-24" />
               </div>
               <div className="inline-flex p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 mb-6">
                 <Globe className="size-6" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-2">Frontedge</h3>
+              <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-blue-300 transition-colors">
+                Frontedge
+              </h3>
               <p className="text-xs font-mono text-blue-300 mb-4 uppercase tracking-wider">Edge Web Application Hosting</p>
               <p className="text-sm text-neutral-400 leading-relaxed mb-6">
                 Instant edge deployment engine for web applications, frontend frameworks, and AI code builder projects with automatic SSL routing.
               </p>
-              <ul className="space-y-2.5 text-xs text-neutral-300 mb-6">
+              <ul className="space-y-2.5 text-xs text-neutral-300">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 text-blue-400 shrink-0" />
                   Global SSL edge deployment & CDN asset distribution
@@ -272,7 +319,7 @@ export function LandingPage() {
                   Sub-second cold starts & edge cache routing
                 </li>
               </ul>
-            </div>
+            </a>
           </div>
         </section>
 
@@ -285,14 +332,18 @@ export function LandingPage() {
           <p className="text-neutral-400 text-sm max-w-xl mx-auto mb-8">
             Deploy your multi-tenant database, storage, auth, and frontend edge in under two minutes.
           </p>
-          <Link
-            to={isLoggedIn ? "/dashboard" : "/login"}
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 transition-all shadow-xl"
+          <button
+            type="button"
+            onClick={handleOpenModal}
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 transition-all shadow-xl cursor-pointer"
           >
             {isLoggedIn ? "Open Dashboard" : "Get Started Now"} <ArrowRight className="size-4" />
-          </Link>
+          </button>
         </div>
       </main>
+
+      {/* Action Modal Popup */}
+      <ActionModal isOpen={isActionModalOpen} onClose={handleCloseModal} />
 
       {/* Footer */}
       <footer className="w-full border-t border-neutral-800/80 bg-[#0a0a0c] py-8 relative z-20 text-xs text-neutral-500">
