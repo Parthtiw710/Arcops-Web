@@ -1,0 +1,30 @@
+name: ArcOps Web UI CI Pipeline
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  web-build-check:
+    name: "TypeScript Check & Vite Production Build"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: "Checkout Repository"
+        uses: actions/checkout@v4
+
+      - name: "Set up Bun"
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: "Install Dependencies"
+        run: bun install
+
+      - name: "Run TypeScript Check & Vite Build (tsc -b && vite build)"
+        run: bun run build

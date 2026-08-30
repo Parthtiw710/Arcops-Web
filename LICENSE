@@ -1,0 +1,58 @@
+=============================================================================
+ARCOPS 1.0 — MODULAR FRONTEND WEB INTERFACE LICENSE
+=============================================================================
+
+Copyright (c) 2026 ArcOps Inc. / Parth Tiwari (Parthtiw710). All Rights Reserved.
+
+Business Source & Enterprise Customization License (BSL-ArcOps 1.0)
+
+1. MODULAR ARCHITECTURE NOTICE
+-----------------------------------------------------------------------------
+The ArcOps Frontend Web Application ("Software") is engineered as a decoupled, 
+modular user interface designed to interface with ArcOps Multi-Tenant 
+Infrastructure APIs (ArcAuth, DBMux, BuckStream, Frontedge, Gateway).
+
+2. PERMITTED USE & CUSTOMIZATION
+-----------------------------------------------------------------------------
+Subject to the terms of this License, Licensor grants authorized ArcOps users, 
+developers, and enterprise clients a non-exclusive, non-transferable right to:
+
+   Pair and execute this Software against official ArcOps Cloud Managed 
+     Endpoints (https://api.arcopscloud.in) or authorized self-hosted backend 
+     nodes.
+
+3. COMMERCIAL & RESALE RESTRICTIONS
+-----------------------------------------------------------------------------
+Except as explicitly authorized under Section 2:
+
+  a) NO RESALE / NO STANDALONE SAAS: You may NOT sub-license, re-sell, package, 
+     or host this Software (or derivative works thereof) as a paid standalone 
+     commercial SaaS product or competing cloud platform without prior written 
+     commercial licensing authorization from Licensor.
+  b) ENTERPRISE LICENSING: Enterprise customers requiring custom white-label 
+     distribution, multi-tenant commercial sub-licensing, or embedded 
+     on-premise deployment must obtain an official Enterprise Commercial License.
+
+4. DISCLAIMER OF WARRANTY
+-----------------------------------------------------------------------------
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE 
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER 
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, 
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN 
+THE SOFTWARE.
+
+5. OPEN SOURCE APACHE 2.0 VERSION
+-----------------------------------------------------------------------------
+If you require an open-source Apache 2.0 Licensed version of the full-stack 
+Arcops platform (including core backend microservices and baseline UI), please 
+visit the main open-source repository at:
+  GitHub: https://github.com/Parthtiw710/Arcops_1.0
+
+6. LICENSING CONTACT
+-----------------------------------------------------------------------------
+For Enterprise Commercial Licensing, custom agreements, or inquiries:
+  Email : support@arcopscloud.in / parthtiwari710@gmail.com
+  GitHub: https://github.com/Parthtiw710/Arcops_1.0
+=============================================================================
