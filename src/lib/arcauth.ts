@@ -152,8 +152,11 @@ export class ArcAuthClient {
     }
   }
 
-  // Create API Key
-  async createAPIKey(name: string): Promise<{ id: string; key: string; name: string; key_prefix: string }> {
+  // Create API Key — role: 'admin' | 'anon' | 'sbx' | 'api'
+  async createAPIKey(
+    name: string,
+    role: "admin" | "anon" | "sbx" | "api" = "api"
+  ): Promise<{ id: string; key?: string; raw_key?: string; name: string; key_prefix?: string; key_display?: string; role: string }> {
     const token = this.getToken();
     const res = await fetchWithTimeout(`${this.baseUrl}/api/auth/keys`, {
       method: "POST",
@@ -162,12 +165,18 @@ export class ArcAuthClient {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       credentials: "include",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, role }),
     });
 
-    const data = await res.json();
+    let data: any;
+    const text = await res.text();
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: text || `HTTP ${res.status} ${res.statusText}` };
+    }
     if (!res.ok) {
-      throw new Error(data.message || data.error || "Failed to create API key");
+      throw new Error(data.error || data.message || "Failed to create API key");
     }
     return data;
   }

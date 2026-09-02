@@ -104,6 +104,9 @@ export class PostgresSubClient {
   async query(providerId: string, query: string, params: string[] = []) {
     return this.client.doRequest("/dbmux.v1.Postgres/Query", { provider_id: providerId, query, params });
   }
+  async exec(providerId: string, query: string, params: string[] = []) {
+    return this.client.doRequest("/dbmux.v1.Postgres/Exec", { provider_id: providerId, query, params });
+  }
 }
 
 export class MySQLSubClient {
@@ -112,6 +115,9 @@ export class MySQLSubClient {
   async query(providerId: string, query: string, params: string[] = []) {
     return this.client.doRequest("/dbmux.v1.MySQL/Query", { provider_id: providerId, query, params });
   }
+  async exec(providerId: string, query: string, params: string[] = []) {
+    return this.client.doRequest("/dbmux.v1.MySQL/Exec", { provider_id: providerId, query, params });
+  }
 }
 
 export class SQLiteSubClient {
@@ -119,6 +125,9 @@ export class SQLiteSubClient {
   constructor(client: DBMuxClient) { this.client = client; }
   async query(providerId: string, query: string, params: string[] = []) {
     return this.client.doRequest("/dbmux.v1.SQLite/Query", { provider_id: providerId, query, params });
+  }
+  async exec(providerId: string, query: string, params: string[] = []) {
+    return this.client.doRequest("/dbmux.v1.SQLite/Exec", { provider_id: providerId, query, params });
   }
 }
 

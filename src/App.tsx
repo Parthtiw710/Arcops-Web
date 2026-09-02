@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/navbar";
 import { LenisProvider } from "@/components/lenis-provider";
 import { SqlDrawer } from "@/components/sql-drawer";
@@ -19,55 +20,62 @@ const FrontedgePage = lazy(() => import("@/components/frontedge-page").then((m) 
 
 const PricingPage = lazy(() => import("@/components/pricing").then((m) => ({ default: m.Pricing })));
 
+import { usePrefetchConsoleData } from "@/hooks/use-prefetch";
+
 export default function App() {
   const [isSqlDrawerOpen, setIsSqlDrawerOpen] = useState(false);
 
-  // Perform session hydration handshake & URL token extraction on page mount
+  // Trigger 500ms staggered background prefetching on App load
+  usePrefetchConsoleData(true);
+
+  // Extract OAuth token from URL params on mount (non-blocking)
   useEffect(() => {
-    const syncSessionWithBackend = async () => {
-      // 1. Extract token/user from URL query parameters (OAuth Redirect Callbacks)
-      const params = new URLSearchParams(window.location.search);
-      const urlToken = params.get("token");
-      const urlUser = params.get("user");
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get("token");
+    const urlUser = params.get("user");
 
-      if (urlToken) {
-        localStorage.setItem("arcauth_token", urlToken);
-        localStorage.setItem("authx_token", urlToken);
-        if (urlUser) {
-          try {
-            const decodedUser = JSON.parse(decodeURIComponent(urlUser));
-            localStorage.setItem("arcauth_user", JSON.stringify(decodedUser));
-            localStorage.setItem("authx_user", JSON.stringify(decodedUser));
-          } catch { }
-        }
-        // Clean URL params after saving to localStorage
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-
-      // 2. Hydrate session from localStorage
-      const storedUser = localStorage.getItem("arcauth_user") || localStorage.getItem("authx_user");
-      const token = localStorage.getItem("arcauth_token") || localStorage.getItem("authx_token");
-
-      if (storedUser || token) {
+    if (urlToken) {
+      localStorage.setItem("arcauth_token", urlToken);
+      localStorage.setItem("authx_token", urlToken);
+      if (urlUser) {
         try {
-          const verifiedUser = await arcauth.getMe();
-          if (verifiedUser) {
-            localStorage.setItem("arcauth_user", JSON.stringify(verifiedUser));
-            localStorage.setItem("authx_user", JSON.stringify(verifiedUser));
-            window.dispatchEvent(new Event("arcauth_login_success"));
-            window.dispatchEvent(new Event("authx_login_success"));
-          }
-        } catch (err: any) {
-          // Only log out if explicit 401 Unauthorized from server
-          if (err?.status === 401) {
-            arcauth.logout();
-          }
-        }
+          const decodedUser = JSON.parse(decodeURIComponent(urlUser));
+          localStorage.setItem("arcauth_user", JSON.stringify(decodedUser));
+          localStorage.setItem("authx_user", JSON.stringify(decodedUser));
+        } catch { }
       }
-    };
-
-    syncSessionWithBackend();
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
   }, []);
+
+  // Non-blocking session verification via TanStack Query.
+  // placeholderData serves the cached localStorage user instantly (0ms render).
+  // Background revalidation runs silently — no UI freeze on slow backends.
+  useQuery({
+    queryKey: ["me"],
+    queryFn: async () => {
+      const user = await arcauth.getMe();
+      if (user) {
+        localStorage.setItem("arcauth_user", JSON.stringify(user));
+        localStorage.setItem("authx_user", JSON.stringify(user));
+        window.dispatchEvent(new Event("arcauth_login_success"));
+        window.dispatchEvent(new Event("authx_login_success"));
+      }
+      return user;
+    },
+    placeholderData: () => {
+      try {
+        const raw = localStorage.getItem("arcauth_user") || localStorage.getItem("authx_user");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: !!(
+      localStorage.getItem("arcauth_token") || localStorage.getItem("authx_token")
+    ),
+    retry: false,
+  });
 
   useEffect(() => {
     const handleOpen = () => setIsSqlDrawerOpen(true);
@@ -76,57 +84,56 @@ export default function App() {
   }, []);
 
   return (
-    <LenisProvider>
-      <BrowserRouter>
-        <div className="min-h-screen bg-background text-foreground flex flex-col relative">
-          <Navbar />
-          <main className="flex-1 min-h-0">
-            <Suspense fallback={<div className="flex items-center justify-center min-h-[50vh] text-muted-foreground font-mono text-sm">Loading...</div>}>
-              <Routes>
-                {/* Public Landing Page */}
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                {/* Protected Workspace Routes */}
-                <Route
-                  path="/dashboard"
-                  element={
-                    <ProtectedRoute>
-                      <DashboardBento />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/tables"
-                  element={
-                    <ProtectedRoute>
-                      <TablesPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/schema-visualizer"
-                  element={
-                    <ProtectedRoute>
-                      <SchemaVisualizerPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="/buckstream" element={<BuckStreamPage />} />
-                <Route path="/dbmux" element={<DBMuxPage />} />
-                <Route path="/arcauth" element={<ArcAuthPage />} />
-                <Route path="/frontedge" element={<FrontedgePage />} />
-                <Route path="/pricing" element={<PricingPage />} />
-                <Route path="/frontedge-console" element={<ProtectedRoute><FrontedgeConsolePage /></ProtectedRoute>} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </main>
-          <SqlDrawer
-            isOpen={isSqlDrawerOpen}
-            onClose={() => setIsSqlDrawerOpen(false)}
-          />
-        </div>
-      </BrowserRouter>
-    </LenisProvider>
+    <BrowserRouter>
+      <div className="min-h-screen bg-background text-foreground flex flex-col relative">
+        <Navbar />
+        <main className="flex-1 min-h-0">
+          <Suspense fallback={<div className="flex items-center justify-center min-h-[50vh] text-muted-foreground font-mono text-sm">Loading...</div>}>
+            <Routes>
+              {/* Public Landing & Product Showcase Pages — Lenis smooth scroll enabled */}
+              <Route path="/" element={<LenisProvider><LandingPage /></LenisProvider>} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/buckstream" element={<LenisProvider><BuckStreamPage /></LenisProvider>} />
+              <Route path="/dbmux" element={<LenisProvider><DBMuxPage /></LenisProvider>} />
+              <Route path="/arcauth" element={<LenisProvider><ArcAuthPage /></LenisProvider>} />
+              <Route path="/frontedge" element={<LenisProvider><FrontedgePage /></LenisProvider>} />
+              <Route path="/pricing" element={<LenisProvider><PricingPage /></LenisProvider>} />
+
+              {/* Protected Interactive Workspace Tools — No Lenis for maximum 60 FPS responsiveness */}
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <DashboardBento />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/tables"
+                element={
+                  <ProtectedRoute>
+                    <TablesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/schema-visualizer"
+                element={
+                  <ProtectedRoute>
+                    <SchemaVisualizerPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/frontedge-console" element={<ProtectedRoute><FrontedgeConsolePage /></ProtectedRoute>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </main>
+        <SqlDrawer
+          isOpen={isSqlDrawerOpen}
+          onClose={() => setIsSqlDrawerOpen(false)}
+        />
+      </div>
+    </BrowserRouter>
   );
 }

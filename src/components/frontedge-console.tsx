@@ -23,6 +23,9 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { useQuery } from "@tanstack/react-query";
+import { projectsQueryOptions } from "@/hooks/use-prefetch";
+
 // ─── Types ─────────────────────────────────────────────────────────────────
 
 interface Project {
@@ -989,7 +992,7 @@ function ScreenProjectDetail({
   }, [loadBuilds, builds[0]?.id, builds[0]?.status]);
 
   const latestBuild = builds[0];
-  const liveUrl = latestBuild?.deploy_url || `https://${repoName.toLowerCase()}.arcops.parthtiw710.dev`;
+  const liveUrl = latestBuild?.deploy_url || "";
 
   const handleRedeploy = async () => {
     setDeploying(true);
@@ -1274,32 +1277,28 @@ type ScreenMode = "dashboard" | "new_project" | "project_detail";
 
 export function FrontedgeConsolePage() {
   const [screen, setScreen] = useState<ScreenMode>("dashboard");
-  const [projects, setProjects] = useState<Project[]>([]);
   const [builds, setBuilds] = useState<Record<string, Build>>({});
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   const [githubConnected, setGithubConnected] = useState(false);
   const [installationId, setInstallationId] = useState(0);
-  const [loading, setLoading] = useState(true);
+
+  // TanStack Query consumes the pre-fetched ["projects"] cache instantly (0ms render)
+  const { data: projects = [], isLoading: loadingProjects } = useQuery(projectsQueryOptions);
+
+  const loading = loadingProjects;
 
   const loadDashboardData = useCallback(async () => {
     try {
-      const [projRes, repoRes] = await Promise.all([
-        fetch(`${API}/api/projects`, { headers: getAuthHeaders() }),
-        fetch(`${API}/api/user/repos`, { headers: getAuthHeaders() }),
-      ]);
-
-      const projData = await projRes.json();
+      const repoRes = await fetch(`${API}/api/user/repos`, { headers: getAuthHeaders() });
       const repoData = await repoRes.json();
 
-      const projList = projData.projects || [];
-      setProjects(projList);
       setGithubConnected(repoData.github_connected === true);
       setInstallationId(repoData.installation_id || 0);
 
       const buildMap: Record<string, Build> = {};
       await Promise.all(
-        projList.map(async (p: Project) => {
+        projects.map(async (p: Project) => {
           try {
             const br = await fetch(`${API}/api/projects/${p.id}/builds`, { headers: getAuthHeaders() });
             const bd = await br.json();
@@ -1309,8 +1308,7 @@ export function FrontedgeConsolePage() {
       );
       setBuilds(buildMap);
     } catch { }
-    setLoading(false);
-  }, []);
+  }, [projects]);
 
   useEffect(() => {
     loadDashboardData();

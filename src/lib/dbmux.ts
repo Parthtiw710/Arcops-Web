@@ -120,16 +120,27 @@ export class DBMuxWrapper {
 
     let lastResult = { columns: [] as string[], rows: [] as any[][], rowCount: 0 };
     for (const stmt of statements) {
-      const res = await this.client.postgres.query(activeProvider, stmt);
-      const cols: string[] = res.columns || [];
-      const rawRows: any[] = res.rows || [];
-      const rows = rawRows.map((r: any) => cols.map((c) => r.values?.[c] ?? r[c] ?? ""));
-      lastResult = { columns: cols, rows, rowCount: Number(res.rows_returned) || rows.length };
+      const trimmed = stmt.trim().toUpperCase();
+      const isExec = trimmed.startsWith("CREATE") || trimmed.startsWith("INSERT") || 
+                     trimmed.startsWith("UPDATE") || trimmed.startsWith("DELETE") || 
+                     trimmed.startsWith("DROP") || trimmed.startsWith("ALTER") || 
+                     trimmed.startsWith("TRUNCATE");
+
+      if (isExec) {
+        const res = await this.client.postgres.exec(activeProvider, stmt);
+        lastResult = { columns: [], rows: [], rowCount: Number(res.rows_affected || 0) };
+      } else {
+        const res = await this.client.postgres.query(activeProvider, stmt);
+        const cols: string[] = res.columns || [];
+        const rawRows: any[] = res.rows || [];
+        const rows = rawRows.map((r: any) => cols.map((c) => r.values?.[c] ?? r[c] ?? ""));
+        lastResult = { columns: cols, rows, rowCount: Number(res.rows_returned) || rows.length };
+      }
     }
     return lastResult;
   }
 
-  // Fetch List of Database Tables for logged in user's tenant DB
+  // Fetch List of Database Tables for logged in user's tenant DB (Dual PostgreSQL + CockroachDB compatible)
   async getTables(): Promise<DbTableInfo[]> {
     const tenantId = getTenantId();
     if (!tenantId) return [];
@@ -137,23 +148,19 @@ export class DBMuxWrapper {
     const sql = `
       SELECT 
         t.table_name AS name,
-        COUNT(c.column_name)::int AS columns,
-        COALESCE(s.n_live_tup, 0)::int AS rows,
-        pg_size_pretty(COALESCE(pg_total_relation_size(c2.oid), 0)) AS size
+        COUNT(c.column_name)::int AS columns
       FROM information_schema.tables t
       LEFT JOIN information_schema.columns c ON t.table_name = c.table_name AND t.table_schema = c.table_schema
-      LEFT JOIN pg_stat_user_tables s ON s.relname = t.table_name
-      LEFT JOIN pg_class c2 ON c2.relname = t.table_name
       WHERE t.table_schema = 'public'
-      GROUP BY t.table_name, s.n_live_tup, c2.oid;
+      GROUP BY t.table_name;
     `;
     const res = await this.executeSQL(sql, tenantId);
     if (res.rows && res.rows.length > 0) {
       return res.rows.map((r) => ({
         name: String(r[0]),
         columns: Number(r[1]) || 0,
-        rows: Number(r[2]) || 0,
-        size: String(r[3] || "16 kB"),
+        rows: 0,
+        size: "16 kB",
         realtime: true,
       }));
     }

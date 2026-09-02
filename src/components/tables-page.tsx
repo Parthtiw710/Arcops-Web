@@ -105,7 +105,7 @@ export function TablesPage() {
       return `  "${c.name.trim()}" ${typeSql}${pkSql}${nullSql}${defaultSql}`;
     });
 
-    const createSql = `CREATE TABLE "${newTableName.trim().toLowerCase()}" (\n${colSqls.join(",\n")}\n);`;
+    const createSql = `CREATE TABLE IF NOT EXISTS "${newTableName.trim().toLowerCase()}" (\n${colSqls.join(",\n")}\n);`;
 
     try {
       await dbmux.executeSQL(createSql);

@@ -109,6 +109,7 @@ function ChartsBentoContent() {
         <StatPill label="throughput" value={latestThroughput} color="border-purple-500/30 text-purple-300 bg-purple-500/10 shadow-[0_0_15px_rgba(168,85,247,0.15)]" icon={Activity} />
         <StatPill label="p99 latency" value={latestLatency} color="border-emerald-500/30 text-emerald-300 bg-emerald-500/10 shadow-[0_0_15px_rgba(16,185,129,0.15)]" icon={Zap} />
         <StatPill label="db pool" value={maxLease} color="border-indigo-500/30 text-indigo-300 bg-indigo-500/10 shadow-[0_0_15px_rgba(99,102,241,0.15)]" icon={BarChart3} />
+        <StatPill label="gateway transport" value="HTTP/3 QUIC" color="border-cyan-500/30 text-cyan-300 bg-cyan-500/10 shadow-[0_0_15px_rgba(6,182,212,0.15)]" icon={Zap} />
       </div>
 
       <div className="flex flex-col lg:flex-row gap-5 flex-1 min-h-0">

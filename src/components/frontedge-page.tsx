@@ -43,7 +43,7 @@ const API_INSPECTOR_ITEMS = [
   "fully_configured": true,
   "github_configured": true,
   "cloudflare_configured": true,
-  "github_username": "parthtiw710",
+  "github_username": "arcopscloud",
   "missing_variables": []
 }`,
   },
@@ -57,9 +57,9 @@ const API_INSPECTOR_ITEMS = [
     payload: `[
   {
     "name": "my-web-app",
-    "full_name": "parthtiw710/my-web-app",
+    "full_name": "arcopscloud/my-web-app",
     "private": true,
-    "html_url": "https://github.com/parthtiw710/my-web-app"
+    "html_url": "https://github.com/arcopscloud/my-web-app"
   }
 ]`,
   },
@@ -72,7 +72,7 @@ const API_INSPECTOR_ITEMS = [
     desc: "Creates Cloudflare Pages project and dispatches build with custom root dir, build command, and env vars.",
     payload: `{
   "project_name": "my-web-app",
-  "repo_owner": "parthtiw710",
+  "repo_owner": "arcopscloud",
   "repo_name": "my-web-app",
   "branch": "main",
   "build_command": "npm run build",

@@ -27,6 +27,7 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
   const [columns, setColumns] = useState<string[]>([]);
   const [execTime, setExecTime] = useState<number | null>(null);
   const [executing, setExecuting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
@@ -54,7 +55,7 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
     }
   }, [query]);
 
-  // Lock background page scroll when SQL drawer is open & redirect unauthenticated users
+  // Lock background page & Lenis smooth scroll when SQL drawer is open
   useEffect(() => {
     const token = localStorage.getItem("arcauth_token") || localStorage.getItem("authx_token");
     if (isOpen && !token) {
@@ -62,13 +63,23 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
       window.location.href = "/login";
       return;
     }
+    const lenis = (window as any).lenis;
     if (isOpen) {
       document.body.style.overflow = "hidden";
+      if (lenis && typeof lenis.stop === "function") {
+        lenis.stop();
+      }
     } else {
       document.body.style.overflow = "";
+      if (lenis && typeof lenis.start === "function") {
+        lenis.start();
+      }
     }
     return () => {
       document.body.style.overflow = "";
+      if (lenis && typeof lenis.start === "function") {
+        lenis.start();
+      }
     };
   }, [isOpen, onClose]);
 
@@ -81,11 +92,33 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
   const runQuery = useCallback(async () => {
     const start = performance.now();
     setExecuting(true);
+    setError(null);
     try {
       const res = await dbmux.executeSQL(query);
       const elapsed = +(performance.now() - start).toFixed(1);
       setExecTime(elapsed);
-      if (Array.isArray(res)) {
+      if (res && Array.isArray(res.columns) && Array.isArray(res.rows)) {
+        const formattedRows = res.rows.map((rowItem: any) => {
+          if (Array.isArray(rowItem)) {
+            const rowObj: Record<string, any> = {};
+            res.columns.forEach((col, idx) => {
+              rowObj[col] = rowItem[idx] ?? "";
+            });
+            return rowObj;
+          }
+          if (rowItem && typeof rowItem === "object") {
+            const vals = rowItem.values || rowItem;
+            const rowObj: Record<string, any> = {};
+            res.columns.forEach((col) => {
+              rowObj[col] = vals[col] ?? rowItem[col] ?? "";
+            });
+            return rowObj;
+          }
+          return {};
+        });
+        setColumns(res.columns);
+        setResults(formattedRows);
+      } else if (Array.isArray(res)) {
         setResults(res);
         if (res.length > 0) {
           setColumns(Object.keys(res[0]));
@@ -96,10 +129,11 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
         setResults([]);
         setColumns([]);
       }
-    } catch {
+    } catch (err: any) {
       setResults([]);
       setColumns([]);
       setExecTime(0);
+      setError(err?.message || String(err) || "SQL Execution Error");
     } finally {
       setExecuting(false);
     }
@@ -135,7 +169,13 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
       />
 
       {/* Full-Height Drawer Container - Above navbar (z-100) */}
-      <div className="fixed inset-y-0 right-0 z-[100] flex flex-col h-screen w-full max-w-[720px] md:w-[48vw] min-w-[360px] bg-[#111115] border-l border-[#24242e] shadow-2xl transition-all duration-300 ease-in-out">
+      <div
+        data-lenis-prevent="true"
+        data-lenis-prevent-wheel="true"
+        data-lenis-prevent-touch="true"
+        className="fixed inset-y-0 right-0 z-[100] flex flex-col h-screen w-full max-w-[720px] md:w-[48vw] min-w-[360px] bg-[#111115] border-l border-[#24242e] shadow-2xl transition-all duration-300 ease-in-out"
+        onWheel={(e) => e.stopPropagation()}
+      >
         {/* ── Header Bar ── */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-[#24242e] bg-[#16161c] shrink-0">
           <span className="text-sm font-semibold text-zinc-100 tracking-tight font-sans">
@@ -174,6 +214,7 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onScroll={syncScroll}
+              onWheel={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
                 if (e.key === "Tab") {
                   e.preventDefault();
@@ -235,8 +276,20 @@ export function SqlDrawer({ isOpen, onClose }: SqlDrawerProps) {
           </div>
 
           {/* Results Table Content */}
-          <div className="flex-1 overflow-auto">
-            {results === null ? (
+          <div
+            data-lenis-prevent="true"
+            data-lenis-prevent-wheel="true"
+            className="flex-1 overflow-auto"
+            onWheel={(e) => e.stopPropagation()}
+          >
+            {error ? (
+              <div className="p-6">
+                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 font-mono text-xs leading-relaxed flex flex-col gap-1.5 shadow-lg">
+                  <span className="font-bold uppercase tracking-wider text-red-400 text-[11px]">SQL Execution Error</span>
+                  <span>{error}</span>
+                </div>
+              </div>
+            ) : results === null ? (
               <div className="h-full flex flex-col items-center justify-center gap-3 text-center px-6 py-12">
                 <Table className="size-10 text-zinc-700" strokeWidth={1.2} />
                 <div>

@@ -58,6 +58,12 @@ export function LandingPage() {
 
       {/* Main Hero Section */}
       <main className="flex-1 flex flex-col items-center justify-center max-w-7xl mx-auto px-6 pt-24 md:pt-32 pb-24 relative z-10 text-center">
+        {/* HTTP/3 QUIC Edge Gateway Badge */}
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 text-xs font-mono mb-6 shadow-[0_0_20px_rgba(6,182,212,0.15)]">
+          <Zap className="size-3.5 text-cyan-400" />
+          <span>HTTP/3 QUIC Accelerated Gateway</span>
+        </div>
+
         {/* Hero Title */}
         <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tight max-w-5xl leading-[1.1] text-white">
           Build Your Frontend. <span className="bg-gradient-to-r from-purple-400 via-indigo-300 to-emerald-400 bg-clip-text text-transparent">We Handle Everything Else.</span>

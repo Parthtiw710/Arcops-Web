@@ -1,0 +1,15 @@
+# Cloudflare Pages — Cache headers
+# Vite hashes all asset filenames (e.g. index-a3b9f2.js) so they are
+# safe to cache forever. This eliminates all re-validation requests on
+# repeat visits — assets load instantly from browser disk cache.
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# HTML entry point must never be cached so users always get the latest
+# index.html pointing to the newest hashed asset filenames.
+/*.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/
+  Cache-Control: no-cache, no-store, must-revalidate
